@@ -32,7 +32,7 @@ h1 { font: 400 15px/1 "Newsreader", Georgia, serif; letter-spacing: .24em; text-
 .w i { display: block; font-style: inherit; opacity: 0; animation: rise 3.2s ease-out forwards; text-shadow: 0 0 18px rgba(246,249,253,.9), 0 0 2px rgba(246,249,253,.7); }
 @keyframes rise { from { opacity: 0; transform: translateY(-.25em); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .w i { animation: none; opacity: 1; } }
-h1 { opacity: 0; animation: title 4s ease-in-out 23s forwards; }
+h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
 @keyframes title { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { h1 { animation-duration: .01s; } }
 
@@ -115,7 +115,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 23s forwards; }
   window.__pan = pan;
 })();
 (() => {
-  const HOLD_A = 12, GLIDE = 3.6, HOLD_B = 10, FIRST = 20, STAGGER = 0.03;
+  const HOLD_A = 12, GLIDE = 3.6, HOLD_B = 10, FIRST = 36.5, STAGGER = 0.03;
   const poem = document.querySelector(".poem");
   const layouts = [...poem.querySelectorAll(".lay")].map((lay) => {
     const words = [];
@@ -125,13 +125,17 @@ h1 { opacity: 0; animation: title 4s ease-in-out 23s forwards; }
     }
     return { lay, words };
   });
+  // His layout 1 reading (reading-times.md), times x1.3, after 4 s of clouds: [start, fade] per phrase.
+  const REVEAL = [[4.0, 1.7], [6.7, 2.3], [10.6, 4.6], [16.1, 4.1]];
+  const PHRASE = [0, 1, 2, 2, 3, 3];
   const lineOf = [];
   layouts[0].lay.querySelectorAll(":scope > span").forEach((line, n) => line.querySelectorAll("b").forEach(() => lineOf.push(n)));
   const shown = layouts[0].words.map((b, k) => {
     const w = document.createElement("span");
     w.className = "w";
     w.setAttribute("aria-hidden", "true");
-    w.innerHTML = `<i style="animation-delay:${(6 + lineOf[k] * 0.9).toFixed(1)}s">${b.textContent}</i>`;
+    const [at, dur] = REVEAL[PHRASE[lineOf[k]]];
+    w.innerHTML = `<i style="animation-delay:${at}s;animation-duration:${dur}s">${b.textContent}</i>`;
     poem.append(w);
     return w;
   });

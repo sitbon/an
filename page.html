@@ -98,14 +98,20 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
       if (r && r.catch) r.catch(() => {});
     } catch {}
   };
-  addEventListener("pointerdown", (e) => { full(); last = [e.clientX, e.clientY]; document.body.classList.add("drag"); });
+  let read = false, start = null;
+  document.querySelector("h1").addEventListener("animationend", () => { read = true; });
+  addEventListener("pointerdown", (e) => { last = start = [e.clientX, e.clientY]; document.body.classList.add("drag"); });
   addEventListener("pointermove", (e) => {
     if (!last) return;
     pan(e.clientX - last[0], e.clientY - last[1]);
     last = [e.clientX, e.clientY];
   });
   const up = () => { last = null; document.body.classList.remove("drag"); };
-  addEventListener("pointerup", up);
+  addEventListener("pointerup", (e) => {
+    if (read && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 10) full();
+    start = null;
+    up();
+  });
   addEventListener("pointercancel", up);
   addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
   addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && "+-=0".includes(e.key)) e.preventDefault(); });

@@ -12,11 +12,10 @@ html, body { margin: 0; height: 100%; background: #8ea3c6; overflow: hidden; }
 html, body { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 body.drag { cursor: grabbing; }
 .tile { position: absolute; left: 0; top: 0; background: url("assets/original-8bbc464618.jpg") 0 0 / 100% 100%; }
-.sky { position: fixed; inset: -12% -6%; overflow: visible; animation: drift 80s ease-in-out infinite alternate; }
-.veil { position: fixed; inset: -12% -6%; filter: blur(14px) brightness(1.08); opacity: .28; mix-blend-mode: screen; animation: fall 46s linear infinite; }
+.sky { position: fixed; inset: -12% -6%; overflow: visible; transform: scale(1.04); }
+.veil { position: fixed; inset: -12% -6%; filter: blur(14px) brightness(1.08); opacity: .28; mix-blend-mode: screen; animation: glow 46s ease-in-out infinite; }
 .wash { position: fixed; inset: 0; background: radial-gradient(ellipse 85% 55% at 50% 44%, rgba(244,247,252,.62), rgba(244,247,252,.18) 70%, rgba(244,247,252,0)); }
-@keyframes drift { from { transform: translateY(-3%) scale(1.04); } to { transform: translateY(3%) scale(1.07); } }
-@keyframes fall { 0% { transform: translateY(-5%); opacity: 0; } 20%, 80% { opacity: .28; } 100% { transform: translateY(5%); opacity: 0; } }
+@keyframes glow { 0%, 100% { opacity: .08; } 50% { opacity: .28; } }
 @media (prefers-reduced-motion: reduce) { .sky, .veil { animation: none; } .veil { display: none; } }
 main { position: relative; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; padding: 0 9vw calc(10vh + env(safe-area-inset-bottom)); color: #1b2740; }
 h1 { font: 400 15px/1 "Newsreader", Georgia, serif; letter-spacing: .24em; text-transform: uppercase; margin: 0 0 1.6em; color: #2c3d5e; }
@@ -30,7 +29,7 @@ h1 { font: 400 15px/1 "Newsreader", Georgia, serif; letter-spacing: .24em; text-
 .b .out { text-align: right; }
 .b .gap { margin-top: 2.4em; }
 .w { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
-.w i { display: block; font-style: inherit; opacity: 0; animation: rise 2.4s ease-out forwards; text-shadow: 0 0 18px rgba(246,249,253,.9), 0 0 2px rgba(246,249,253,.7); }
+.w i { display: block; font-style: inherit; opacity: 0; animation: rise 3.2s ease-out forwards; text-shadow: 0 0 18px rgba(246,249,253,.9), 0 0 2px rgba(246,249,253,.7); }
 @keyframes rise { from { opacity: 0; transform: translateY(-.25em); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .w i { animation: none; opacity: 1; } }
 h1 { opacity: 0; animation: title 4s ease-in-out 23s forwards; }
@@ -84,7 +83,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 23s forwards; }
     const box = layers[0], W = box.offsetWidth, H = box.offsetHeight;
     const k = Math.max(W / IW, H / IH);
     tw = Math.ceil(IW * k); th = Math.ceil(IH * k);
-    ox = Math.round((W - tw) / 2 + px * tw); oy = Math.round((H - th) * 0.3 + py * th);
+    ox = (W - tw) / 2 + px * tw; oy = Math.round((H - th) * 0.3 + py * th);
     place();
   };
   const pan = (dx, dy) => { px += dx / tw; py += dy / th; fit(); };
@@ -104,10 +103,19 @@ h1 { opacity: 0; animation: title 4s ease-in-out 23s forwards; }
   addEventListener("gesturestart", (e) => e.preventDefault());
   addEventListener("resize", fit);
   fit();
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let prev = performance.now();
+  const drift = (now) => {
+    const dt = Math.min(0.1, (now - prev) / 1000);
+    prev = now;
+    if (!calm.matches && tw) { px -= dt * innerWidth / (90 * tw); fit(); }
+    requestAnimationFrame(drift);
+  };
+  requestAnimationFrame(drift);
   window.__pan = pan;
 })();
 (() => {
-  const HOLD_A = 12, GLIDE = 3.6, HOLD_B = 10, FIRST = 14, STAGGER = 0.03;
+  const HOLD_A = 12, GLIDE = 3.6, HOLD_B = 10, FIRST = 20, STAGGER = 0.03;
   const poem = document.querySelector(".poem");
   const layouts = [...poem.querySelectorAll(".lay")].map((lay) => {
     const words = [];
@@ -123,7 +131,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 23s forwards; }
     const w = document.createElement("span");
     w.className = "w";
     w.setAttribute("aria-hidden", "true");
-    w.innerHTML = `<i style="animation-delay:${(lineOf[k] * 0.9).toFixed(1)}s">${b.textContent}</i>`;
+    w.innerHTML = `<i style="animation-delay:${(6 + lineOf[k] * 0.9).toFixed(1)}s">${b.textContent}</i>`;
     poem.append(w);
     return w;
   });

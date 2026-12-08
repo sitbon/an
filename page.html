@@ -89,7 +89,16 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
   const pan = (dx, dy) => { px += dx / tw; py += dy / th; fit(); };
   pool = layers.map(() => []);
   let last = null;
-  addEventListener("pointerdown", (e) => { last = [e.clientX, e.clientY]; document.body.classList.add("drag"); });
+  const full = () => {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    try {
+      const go = el.requestFullscreen || el.webkitRequestFullscreen;
+      const r = go && go.call(el, { navigationUI: "hide" });
+      if (r && r.catch) r.catch(() => {});
+    } catch {}
+  };
+  addEventListener("pointerdown", (e) => { full(); last = [e.clientX, e.clientY]; document.body.classList.add("drag"); });
   addEventListener("pointermove", (e) => {
     if (!last) return;
     pan(e.clientX - last[0], e.clientY - last[1]);
@@ -108,7 +117,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
   const drift = (now) => {
     const dt = Math.min(0.1, (now - prev) / 1000);
     prev = now;
-    if (!calm.matches && tw) { px -= dt * innerWidth / (90 * tw); fit(); }
+    if (!calm.matches && tw) { px -= dt * innerWidth / (45 * tw); fit(); }
     requestAnimationFrame(drift);
   };
   requestAnimationFrame(drift);
@@ -155,19 +164,22 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
   const t0 = performance.now();
   const span = GLIDE + STAGGER * (shown.length - 1);
   const period = HOLD_A + HOLD_B + 2 * span;
+  // The last line's words slide sideways first and rise after, so "is always new." passes clear of "so the shore".
+  const early = (u, side) => ease(side ? u / 0.6 : (u - 0.4) / 0.6);
   const mix = (t, k) => {
-    if (still.matches || t < FIRST) return 0;
-    const c = (t - FIRST) % period, d = STAGGER * k;
-    if (c < span) return ease((c - d) / GLIDE);
-    if (c < span + HOLD_B) return 1;
-    if (c < 2 * span + HOLD_B) return 1 - ease((c - span - HOLD_B - d) / GLIDE);
-    return 0;
+    if (still.matches || t < FIRST) return [0, 0];
+    const c = (t - FIRST) % period, d = STAGGER * k, bend = lineOf[k] === 5;
+    const go = (u, x) => bend ? early(u, x) : ease(u);
+    if (c < span) { const u = (c - d) / GLIDE; return [go(u, true), go(u, false)]; }
+    if (c < span + HOLD_B) return [1, 1];
+    if (c < 2 * span + HOLD_B) { const u = (c - span - HOLD_B - d) / GLIDE; return [1 - go(u, false), 1 - go(u, true)]; }
+    return [0, 0];
   };
   const frame = (now) => {
     const t = (now - t0) / 1000;
     shown.forEach((w, k) => {
-      const m = mix(t, k), [ax, ay] = pos[0][k], [bx, by] = pos[1][k];
-      w.style.transform = `translate(${ax + (bx - ax) * m}px, ${ay + (by - ay) * m}px)`;
+      const [mx, my] = mix(t, k), [ax, ay] = pos[0][k], [bx, by] = pos[1][k];
+      w.style.transform = `translate(${ax + (bx - ax) * mx}px, ${ay + (by - ay) * my}px)`;
     });
     requestAnimationFrame(frame);
   };

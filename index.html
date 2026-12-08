@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7f97bd">
+<title>Always New</title>
+<style>html, body { margin: 0; background: #8ea3c6; }</style>
+</head>
+<body>
+<script>
+fetch("page.html", { cache: "no-store" })
+  .then((r) => r.text())
+  .then((html) => { document.open(); document.write(html); document.close(); });
+</script>
+</body>
+</html>

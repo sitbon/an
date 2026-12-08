@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7f97bd">
+<title>Always New</title>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/newsreader-latin-400-normal-e66067814f.woff2") format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 400; font-display: swap; src: url("assets/newsreader-latin-400-italic-fa9b900403.woff2") format("woff2"); }
+html, body { margin: 0; height: 100%; background: #8ea3c6; overflow: hidden; }
+html, body { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+body.drag { cursor: grabbing; }
+.tile { position: absolute; left: 0; top: 0; background: url("assets/original-8bbc464618.jpg") 0 0 / 100% 100%; }
+.sky { position: fixed; inset: -12% -6%; overflow: visible; animation: drift 80s ease-in-out infinite alternate; }
+.veil { position: fixed; inset: -12% -6%; filter: blur(14px) brightness(1.08); opacity: .28; mix-blend-mode: screen; animation: fall 46s linear infinite; }
+.wash { position: fixed; inset: 0; background: radial-gradient(ellipse 85% 55% at 50% 44%, rgba(244,247,252,.62), rgba(244,247,252,.18) 70%, rgba(244,247,252,0)); }
+@keyframes drift { from { transform: translateY(-3%) scale(1.04); } to { transform: translateY(3%) scale(1.07); } }
+@keyframes fall { 0% { transform: translateY(-5%); opacity: 0; } 20%, 80% { opacity: .28; } 100% { transform: translateY(5%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sky, .veil { animation: none; } .veil { display: none; } }
+main { position: relative; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; padding: 0 9vw calc(10vh + env(safe-area-inset-bottom)); color: #1b2740; }
+h1 { font: 400 15px/1 "Newsreader", Georgia, serif; letter-spacing: .24em; text-transform: uppercase; margin: 0 0 1.6em; color: #2c3d5e; }
+.poem { position: relative; font: italic 400 clamp(23px, 6.4vw, 40px)/1.42 "Newsreader", Georgia, serif; margin: 0; }
+.lay { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
+.lay span { display: block; white-space: nowrap; }
+.lay b { font-weight: inherit; }
+.lay span + span { margin-top: .12em; }
+.lay .gap { margin-top: 1.3em; }
+.b span + span { margin-top: .2em; }
+.b .out { text-align: right; }
+.b .gap { margin-top: 2.4em; }
+.w { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
+.w i { display: block; font-style: inherit; opacity: 0; animation: rise 2.4s ease-out forwards; text-shadow: 0 0 18px rgba(246,249,253,.9), 0 0 2px rgba(246,249,253,.7); }
+@keyframes rise { from { opacity: 0; transform: translateY(-.25em); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .w i { animation: none; opacity: 1; } }
+h1 { opacity: 0; animation: title 4s ease-in-out 23s forwards; }
+@keyframes title { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { h1 { animation-duration: .01s; } }
+
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="veil"></div>
+<div class="wash"></div>
+<main>
+<h1>Always New</h1>
+<p class="poem" aria-label="The tide breathes in, the tide breathes out, and every wave forgets the last one, so the shore is always new.">
+<span class="lay a" aria-hidden="true"><span>The tide breathes in,</span><span>the tide breathes out,</span><span class="gap">and every wave</span><span>forgets the last one,</span><span class="gap">so the shore</span><span>is always new.</span></span>
+<span class="lay b" aria-hidden="true"><span>The tide breathes in,</span><span class="out">the tide breathes out,</span><span>and every wave</span><span class="out">forgets the last one,</span><span class="gap">so the shore is always new.</span></span>
+</p>
+</main>
+<script>
+(() => {
+  const IW = 8160, IH = 6128;
+  const layers = [...document.querySelectorAll(".sky, .veil")];
+  let tw = 0, th = 0, ox = 0, oy = 0, pool = [];
+  const place = () => {
+    const box = layers[0];
+    const W = box.offsetWidth, H = box.offsetHeight;
+    const cols = Math.ceil(W / tw) + 3, rows = Math.ceil(H / th) + 3;
+    const c0 = Math.floor(-ox / tw) - 1, r0 = Math.floor(-oy / th) - 1;
+    layers.forEach((layer, n) => {
+      const tiles = pool[n];
+      while (tiles.length < cols * rows) {
+        const t = document.createElement("div");
+        t.className = "tile";
+        layer.append(t);
+        tiles.push(t);
+      }
+      tiles.forEach((t, k) => {
+        if (k >= cols * rows) { t.style.display = "none"; return; }
+        const c = c0 + (k % cols), r = r0 + Math.floor(k / cols);
+        const fx = c & 1 ? -1 : 1, fy = r & 1 ? -1 : 1;
+        t.style.display = "";
+        t.style.width = tw + 1 + "px";
+        t.style.height = th + 1 + "px";
+        t.style.transform = `translate(${ox + c * tw}px, ${oy + r * th}px) scale(${fx}, ${fy})`;
+      });
+    });
+  };
+  let px = 0, py = 0;
+  const fit = () => {
+    const box = layers[0], W = box.offsetWidth, H = box.offsetHeight;
+    const k = Math.max(W / IW, H / IH);
+    tw = Math.ceil(IW * k); th = Math.ceil(IH * k);
+    ox = Math.round((W - tw) / 2 + px * tw); oy = Math.round((H - th) * 0.3 + py * th);
+    place();
+  };
+  const pan = (dx, dy) => { px += dx / tw; py += dy / th; fit(); };
+  pool = layers.map(() => []);
+  let last = null;
+  addEventListener("pointerdown", (e) => { last = [e.clientX, e.clientY]; document.body.classList.add("drag"); });
+  addEventListener("pointermove", (e) => {
+    if (!last) return;
+    pan(e.clientX - last[0], e.clientY - last[1]);
+    last = [e.clientX, e.clientY];
+  });
+  const up = () => { last = null; document.body.classList.remove("drag"); };
+  addEventListener("pointerup", up);
+  addEventListener("pointercancel", up);
+  addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && "+-=0".includes(e.key)) e.preventDefault(); });
+  addEventListener("gesturestart", (e) => e.preventDefault());
+  addEventListener("resize", fit);
+  fit();
+  window.__pan = pan;
+})();
+(() => {
+  const HOLD_A = 12, GLIDE = 3.6, HOLD_B = 10, FIRST = 14, STAGGER = 0.03;
+  const poem = document.querySelector(".poem");
+  const layouts = [...poem.querySelectorAll(".lay")].map((lay) => {
+    const words = [];
+    for (const line of lay.children) {
+      line.innerHTML = line.textContent.split(" ").map((w) => `<b>${w}</b>`).join(" ");
+      words.push(...line.querySelectorAll("b"));
+    }
+    return { lay, words };
+  });
+  const lineOf = [];
+  layouts[0].lay.querySelectorAll(":scope > span").forEach((line, n) => line.querySelectorAll("b").forEach(() => lineOf.push(n)));
+  const shown = layouts[0].words.map((b, k) => {
+    const w = document.createElement("span");
+    w.className = "w";
+    w.setAttribute("aria-hidden", "true");
+    w.innerHTML = `<i style="animation-delay:${(lineOf[k] * 0.9).toFixed(1)}s">${b.textContent}</i>`;
+    poem.append(w);
+    return w;
+  });
+  let pos = [];
+  const measure = () => {
+    const box = poem.getBoundingClientRect();
+    const hs = layouts.map((l) => l.lay.offsetHeight);
+    const h = Math.max(...hs);
+    poem.style.height = h + "px";
+    pos = layouts.map((l, n) => l.words.map((b) => {
+      const r = b.getBoundingClientRect();
+      return [r.left - box.left, r.top - box.top + (h - hs[n]) / 2];
+    }));
+  };
+  const ease = (t) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, t)))) / 2;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const t0 = performance.now();
+  const span = GLIDE + STAGGER * (shown.length - 1);
+  const period = HOLD_A + HOLD_B + 2 * span;
+  const mix = (t, k) => {
+    if (still.matches || t < FIRST) return 0;
+    const c = (t - FIRST) % period, d = STAGGER * k;
+    if (c < span) return ease((c - d) / GLIDE);
+    if (c < span + HOLD_B) return 1;
+    if (c < 2 * span + HOLD_B) return 1 - ease((c - span - HOLD_B - d) / GLIDE);
+    return 0;
+  };
+  const frame = (now) => {
+    const t = (now - t0) / 1000;
+    shown.forEach((w, k) => {
+      const m = mix(t, k), [ax, ay] = pos[0][k], [bx, by] = pos[1][k];
+      w.style.transform = `translate(${ax + (bx - ax) * m}px, ${ay + (by - ay) * m}px)`;
+    });
+    requestAnimationFrame(frame);
+  };
+  measure();
+  document.fonts.ready.then(measure);
+  addEventListener("resize", measure);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

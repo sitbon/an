@@ -179,8 +179,9 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
     return { lay, words };
   });
   // His layout 1 reading (reading-times.md), times x1.3, after 4 s of clouds: [start, fade] per phrase.
-  const REVEAL = [[4.0, 2.4], [9.18, 2.5], [14.0, 3.8], [19.46, 3.2]];
-  const PHRASE = [0, 1, 2, 2, 3, 3];
+  // Each line fades in at the onset of her saying it in the first reading (recording time minus INTRO).
+  const REVEAL = [[4.57, 2.0], [9.78, 2.5], [14.97, 1.1], [16.12, 2.5], [20.01, 0.8], [20.84, 2.5]];
+  const PHRASE = [0, 1, 2, 3, 4, 5];
   const lineOf = [];
   layouts[0].lay.querySelectorAll(":scope > span").forEach((line, n) => line.querySelectorAll("b").forEach(() => lineOf.push(n)));
   const shown = layouts[0].words.map((b, k) => {
@@ -212,7 +213,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
   const early = (u, side) => ease(side ? u / 0.6 : (u - 0.4) / 0.6);
   // Story time is seconds of her recording: the full take once (FULL s), then the repeat file (REPEAT s) forever.
   // The words glide to the second layout ending as each second reading starts, and back ending as each first reading starts.
-  const FULL = 100.39, REPEAT = 60.9, B_FIRST = 82.5, A_IN_REPEAT = 9.94, B_IN_REPEAT = 47.9;
+  const FULL = 100.39, REPEAT = 60.9, B_FIRST = 83.51, A_IN_REPEAT = 10.51, B_IN_REPEAT = 48.91;
   const mix = (T, k) => {
     if (still.matches) return [0, 0];
     const d = STAGGER * k, bend = lineOf[k] === 5;

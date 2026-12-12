@@ -12,7 +12,7 @@
 html, body { margin: 0; height: 100%; background: #8ea3c6; overflow: hidden; }
 html, body { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 body.drag { cursor: grabbing; }
-.tile { position: absolute; left: 0; top: 0; background: url("assets/original-8bbc464618.jpg") 0 0 / 100% 100%; backface-visibility: hidden; }
+.tile { position: absolute; left: 0; top: 0; background: var(--photo, url("assets/original-8bbc464618.jpg")) 0 0 / 100% 100%; backface-visibility: hidden; }
 .veil .tile { background-image: url("assets/veil-8732fccef5.jpg"); }
 .sky { position: fixed; inset: -12% -6%; overflow: visible; transform: scale(1.04); }
 .veil { position: fixed; inset: -12% -6%; opacity: .28; mix-blend-mode: screen; animation: glow 46s ease-in-out infinite; }
@@ -90,6 +90,26 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
     place();
   };
   const pan = (dx, dy) => { px += dx / tw; py += dy / th; fit(); };
+  let ready = false, scaled = "", sizing = 0;
+  const rescale = async () => {
+    const job = ++sizing;
+    const w = Math.round(tw * devicePixelRatio), h = Math.round(th * devicePixelRatio);
+    try {
+      const blob = await (await fetch("assets/original-8bbc464618.jpg")).blob();
+      const bmp = await createImageBitmap(blob, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
+      const canvas = new OffscreenCanvas(w, h);
+      canvas.getContext("2d").drawImage(bmp, 0, 0);
+      bmp.close();
+      const small = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.95 });
+      if (job !== sizing) return;
+      const url = URL.createObjectURL(small);
+      await new Promise((done) => { const img = new Image(); img.onload = img.onerror = done; img.src = url; });
+      if (scaled) URL.revokeObjectURL(scaled);
+      scaled = url;
+      layers[0].style.setProperty("--photo", 'url("' + url + '")');
+    } catch {}
+    ready = true;
+  };
   pool = layers.map(() => []);
   let last = null;
   const full = () => {
@@ -105,7 +125,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
   document.querySelector("h1").addEventListener("animationend", () => { read = true; });
   addEventListener("pointerdown", (e) => { last = start = [e.clientX, e.clientY]; document.body.classList.add("drag"); });
   addEventListener("pointermove", (e) => {
-    if (!last) return;
+    if (!last || performance.now() < 10000 || !ready) { if (last) last = [e.clientX, e.clientY]; return; }
     pan(e.clientX - last[0], e.clientY - last[1]);
     last = [e.clientX, e.clientY];
   });
@@ -119,8 +139,14 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
   addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
   addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && "+-=0".includes(e.key)) e.preventDefault(); });
   addEventListener("gesturestart", (e) => e.preventDefault());
-  addEventListener("resize", fit);
+  let resized = 0;
+  addEventListener("resize", () => {
+    fit();
+    clearTimeout(resized);
+    resized = setTimeout(rescale, 400);
+  });
   fit();
+  rescale();
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let prev = performance.now();
   const drift = (now) => {

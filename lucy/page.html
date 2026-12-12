@@ -216,10 +216,10 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
   // The words glide to the second layout ending as each second reading starts, and back ending as each first reading starts.
   // Recording-time onsets of each line in her two readings, and when each reading ends.
   // In the repeat file, recording time r plays at r - 34.6.
-  const FULL = 100.39, REPEAT = 60.9, SHIFT = 34.6, FADE_IN = 1.5, FADE_OUT = 2, AFTER = 1, THANKS_END = 99.4;
+  const FULL = 100.39, REPEAT = 60.9, SHIFT = 34.6, FADE_IN = 1.5, FADE_OUT = 2, AFTER = 1, THANKS_END = 99.4, AFTER_HOLD = 2, FLY = 6;
   const READINGS = [
     { to: 0, onsets: [45.11, 50.32, 55.51, 56.66, 60.55, 61.38], end: 63.3 },
-    { to: 1, onsets: [83.51, 86.44, 87.36, 89.8, 92.66, 93.36], end: 95.0 },
+    { to: 1, onsets: [83.51, 86.44, 88.8, 89.8, 92.66, 93.36], end: 95.0 },
   ];
   const reading = (T) => {
     const bases = [0];
@@ -246,7 +246,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
       return [1, 1, shown * (1 - Math.min(1, Math.max(0, (T - hold) / FADE_OUT)))];
     }
     if (T < end) return [r.to, r.to, shown];
-    const u = (T - end - d) / GLIDE, gone = 1 - Math.min(1, Math.max(0, (T - end - span) / FADE_OUT));
+    const u = (T - end - AFTER_HOLD - d) / FLY, gone = 1 - Math.min(1, Math.max(0, u));
     const [x, y] = r.to ? [1 - go(u, false), 1 - go(u, true)] : [go(u, true), go(u, false)];
     return [x, y, shown * gone];
   };

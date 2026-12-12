@@ -210,17 +210,23 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
   const period = HOLD_A + HOLD_B + 2 * span;
   // The last line's words slide sideways first and rise after, so "is always new." passes clear of "so the shore".
   const early = (u, side) => ease(side ? u / 0.6 : (u - 0.4) / 0.6);
-  const mix = (t, k) => {
-    if (still.matches || t < FIRST) return [0, 0];
-    const c = (t - FIRST) % period, d = STAGGER * k, bend = lineOf[k] === 5;
+  // Story time is seconds of her recording: the full take once (FULL s), then the repeat file (REPEAT s) forever.
+  // The words glide to the second layout ending as each second reading starts, and back ending as each first reading starts.
+  const FULL = 100.39, REPEAT = 60.9, B_FIRST = 82.5, A_IN_REPEAT = 9.94, B_IN_REPEAT = 47.9;
+  const mix = (T, k) => {
+    if (still.matches) return [0, 0];
+    const d = STAGGER * k, bend = lineOf[k] === 5;
     const go = (u, x) => bend ? early(u, x) : ease(u);
-    if (c < span) { const u = (c - d) / GLIDE; return [go(u, true), go(u, false)]; }
-    if (c < span + HOLD_B) return [1, 1];
-    if (c < 2 * span + HOLD_B) { const u = (c - span - HOLD_B - d) / GLIDE; return [1 - go(u, false), 1 - go(u, true)]; }
-    return [0, 0];
+    const toB = (end) => { const u = (T - (end - span) - d) / GLIDE; return [go(u, true), go(u, false)]; };
+    const toA = (end) => { const u = (T - (end - span) - d) / GLIDE; return [1 - go(u, false), 1 - go(u, true)]; };
+    if (T < FULL) return T < B_FIRST - span ? [0, 0] : toB(B_FIRST);
+    const start = FULL + Math.floor((T - FULL) / REPEAT) * REPEAT;
+    if (T < start + A_IN_REPEAT - span) return [1, 1];
+    if (T < start + B_IN_REPEAT - span) return toA(start + A_IN_REPEAT);
+    return toB(start + B_IN_REPEAT);
   };
   const frame = (now) => {
-    const t = (now - t0) / 1000;
+    const t = window.__story ? window.__story() : (now - t0) / 1000 + INTRO;
     shown.forEach((w, k) => {
       const [mx, my] = mix(t, k), [ax, ay] = pos[0][k], [bx, by] = pos[1][k];
       w.style.transform = `translate(${ax + (bx - ax) * mx}px, ${ay + (by - ay) * my}px)`;
@@ -234,26 +240,40 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
 })();
 (() => {
   const SHOW = 4;
+  const FULL = 100.39, REPEAT = 60.9;
   const t0 = performance.now();
-  const audio = new Audio("assets/reading-69a0519382.m4a");
-  audio.loop = true;
-  audio.preload = "auto";
+  const full = new Audio("assets/reading-69a0519382.m4a");
+  const repeat = new Audio("assets/repeat-da5be367ef.m4a");
+  full.preload = repeat.preload = "auto";
+  repeat.loop = true;
+  let audio = full, rounds = 0, last = 0, started = false;
   const button = document.querySelector(".play");
-  const now = () => (performance.now() - t0) / 1000;
+  const elapsed = () => (performance.now() - t0) / 1000;
+  window.__story = () => {
+    if (!started) return elapsed();
+    if (audio === full) return full.currentTime;
+    return FULL + rounds * REPEAT + repeat.currentTime;
+  };
+  repeat.addEventListener("timeupdate", () => {
+    if (repeat.currentTime < last - 1) rounds += 1;
+    last = repeat.currentTime;
+  });
+  full.addEventListener("ended", () => { audio = repeat; repeat.currentTime = 0; repeat.play(); });
   const draw = () => { button.classList.toggle("on", !audio.paused); };
   const play = () => {
-    if (!audio.duration || audio.currentTime < 0.01) audio.currentTime = now() % (audio.duration || 1e9);
-    return audio.play().then(draw, draw);
+    if (!started) {
+      const t = elapsed();
+      if (t < FULL) full.currentTime = t;
+      else { audio = repeat; rounds = Math.floor((t - FULL) / REPEAT); repeat.currentTime = (t - FULL) % REPEAT; last = repeat.currentTime; }
+    }
+    return audio.play().then(() => { started = true; draw(); }, draw);
   };
-  audio.addEventListener("loadedmetadata", () => { if (audio.paused && audio.currentTime < 0.01) play(); }, { once: true });
   play();
-  const first = () => { if (audio.paused && audio.currentTime < 0.01) play(); };
-  addEventListener("pointerdown", first, { once: true });
+  addEventListener("pointerdown", () => { if (!started) play(); }, { once: true });
   setTimeout(() => button.classList.add("shown"), SHOW * 1000);
   for (const type of ["pointerdown", "pointerup", "pointermove"]) button.addEventListener(type, (e) => e.stopPropagation());
   button.addEventListener("click", () => { if (audio.paused) play(); else { audio.pause(); draw(); } });
-  audio.addEventListener("play", draw);
-  audio.addEventListener("pause", draw);
+  for (const a of [full, repeat]) { a.addEventListener("play", draw); a.addEventListener("pause", draw); }
 })();
 </script>
 </body>

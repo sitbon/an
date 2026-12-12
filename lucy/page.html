@@ -38,6 +38,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
 @keyframes title { to { opacity: 1; } }
 .play { position: fixed; z-index: 2; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); width: 34px; height: 34px; padding: 8px; border: 0; border-radius: 50%; background: rgba(244,247,252,.35); color: #1b2740; opacity: 0; pointer-events: none; transition: opacity 2s ease; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .play.shown { opacity: .5; pointer-events: auto; }
+.waiting .w i, .waiting h1 { animation-play-state: paused; }
 .play svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .play .i-pause, .play.on .i-play { display: none; }
 .play.on .i-pause { display: inline; }
@@ -131,7 +132,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
   document.querySelector("h1").addEventListener("animationend", () => { read = true; });
   addEventListener("pointerdown", (e) => { last = start = [e.clientX, e.clientY]; document.body.classList.add("drag"); });
   addEventListener("pointermove", (e) => {
-    if (!last || performance.now() < 10000 || !ready) { if (last) last = [e.clientX, e.clientY]; return; }
+    if (!last || !window.__seqStart || performance.now() - window.__seqStart < 10000 || !ready) { if (last) last = [e.clientX, e.clientY]; return; }
     pan(e.clientX - last[0], e.clientY - last[1]);
     last = [e.clientX, e.clientY];
   });
@@ -280,7 +281,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
   const button = document.querySelector(".play");
   const elapsed = () => (performance.now() - t0) / 1000;
   window.__story = () => {
-    if (!started) return elapsed();
+    if (!started) return 0;
     if (audio === full) return full.currentTime;
     return FULL + rounds * REPEAT + repeat.currentTime;
   };
@@ -290,17 +291,19 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
   });
   full.addEventListener("ended", () => { audio = repeat; repeat.currentTime = 0; repeat.play(); });
   const draw = () => { button.classList.toggle("on", !audio.paused); };
-  const play = () => {
-    if (!started) {
-      const t = elapsed();
-      if (t < FULL) full.currentTime = t;
-      else { audio = repeat; rounds = Math.floor((t - FULL) / REPEAT); repeat.currentTime = (t - FULL) % REPEAT; last = repeat.currentTime; }
-    }
-    return audio.play().then(() => { started = true; draw(); }, draw);
+  // When Chrome blocks sound, only the clouds drift: CSS animations stay paused and nothing responds until play is pressed.
+  const begin = () => {
+    started = true;
+    window.__seqStart = performance.now();
+    document.body.classList.remove("waiting");
+    draw();
   };
-  play();
-  addEventListener("pointerdown", () => { if (!started) play(); }, { once: true });
-  setTimeout(() => button.classList.add("shown"), SHOW * 1000);
+  const play = () => audio.play().then(() => { if (!started) begin(); else draw(); }, draw);
+  document.body.classList.add("waiting");
+  audio.play().then(() => {
+    begin();
+    setTimeout(() => button.classList.add("shown"), SHOW * 1000);
+  }, () => button.classList.add("shown"));
   for (const type of ["pointerdown", "pointerup", "pointermove"]) button.addEventListener(type, (e) => e.stopPropagation());
   button.addEventListener("click", () => { if (audio.paused) play(); else { audio.pause(); draw(); } });
   for (const a of [full, repeat]) { a.addEventListener("play", draw); a.addEventListener("pause", draw); }

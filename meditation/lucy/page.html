@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7f97bd">
+<title>Always New</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/newsreader-latin-400-normal-e66067814f.woff2") format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 400; font-display: swap; src: url("assets/newsreader-latin-400-italic-fa9b900403.woff2") format("woff2"); }
+html, body { margin: 0; height: 100%; background: #8ea3c6; overflow: hidden; }
+html, body { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+body.drag { cursor: grabbing; }
+.tile { position: absolute; left: 0; top: 0; background: var(--photo, url("assets/original-8bbc464618.jpg")) 0 0 / 100% 100%; backface-visibility: hidden; }
+.veil .tile { background-image: url("assets/veil-8732fccef5.jpg"); }
+.sky { position: fixed; inset: -12% -6%; overflow: visible; transform: scale(1.04); }
+.veil { position: fixed; inset: -12% -6%; opacity: .28; mix-blend-mode: screen; animation: glow 46s ease-in-out infinite; }
+.wash { position: fixed; inset: 0; background: radial-gradient(ellipse 85% 55% at 50% 44%, rgba(244,247,252,.62), rgba(244,247,252,.18) 70%, rgba(244,247,252,0)); }
+@keyframes glow { 0%, 100% { opacity: .08; } 50% { opacity: .28; } }
+@media (prefers-reduced-motion: reduce) { .sky, .veil { animation: none; } .veil { display: none; } }
+main { position: relative; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; padding: 0 9vw calc(10vh + env(safe-area-inset-bottom)); color: #1b2740; }
+h1 { font: 400 15px/1 "Newsreader", Georgia, serif; letter-spacing: .24em; text-transform: uppercase; margin: 0 0 1.6em; color: #2c3d5e; }
+.poem { position: relative; font: italic 400 clamp(23px, 6.4vw, 40px)/1.42 "Newsreader", Georgia, serif; margin: 0; }
+.lay { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
+.lay span { display: block; white-space: nowrap; }
+.lay b { font-weight: inherit; }
+.lay span + span { margin-top: .12em; }
+.lay .gap { margin-top: 1.3em; }
+.b span + span { margin-top: .2em; }
+.b .out { text-align: right; }
+.b .gap { margin-top: 2.4em; }
+.w { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
+.w i { display: block; font-style: inherit; text-shadow: 0 0 18px rgba(246,249,253,.9), 0 0 2px rgba(246,249,253,.7); }
+h1 { opacity: 0; }
+.play, .ctl { position: fixed; z-index: 2; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); width: 34px; height: 34px; padding: 8px; border: 0; border-radius: 50%; background: rgba(244,247,252,.35); color: #1b2740; opacity: 0; pointer-events: none; transition: opacity 2s ease; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.play.shown, .ctl.shown { opacity: .5; pointer-events: auto; }
+.ctl { right: auto; left: calc(14px + env(safe-area-inset-left)); }
+.ctl.mute { left: calc(58px + env(safe-area-inset-left)); }
+.ctl.off { opacity: .28; }
+.ctl svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.mute .i-muted, .mute.off .i-sound { display: none; }
+.mute.off .i-muted { display: inline; }
+.play svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.play .i-pause, .play.on .i-play { display: none; }
+.play.on .i-pause { display: inline; }
+.said { position: fixed; z-index: 1; left: 9vw; right: 9vw; top: 74vh; height: 0; pointer-events: none; text-align: center; font: 400 clamp(17px, 4.3vw, 25px)/1.4 "Newsreader", Georgia, serif; color: #2c3d5e; }
+.said.hide { display: none; }
+.said div { position: absolute; left: 0; right: 0; top: 0; will-change: transform, opacity; }
+.said b { font-weight: inherit; opacity: 0; text-shadow: 0 0 16px rgba(246,249,253,.9), 0 0 2px rgba(246,249,253,.6); }
+.scrub { position: fixed; z-index: 2; left: 9vw; right: 9vw; bottom: calc(14px + env(safe-area-inset-bottom)); height: 22px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; opacity: 0; pointer-events: none; transition: opacity 2s ease; cursor: pointer; }
+.scrub.shown { opacity: .4; pointer-events: auto; }
+.scrub::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, #2c3d5e var(--at, 0%), rgba(244,247,252,.55) var(--at, 0%)); }
+.scrub::-moz-range-track { height: 2px; border-radius: 1px; background: rgba(244,247,252,.55); }
+.scrub::-moz-range-progress { height: 2px; background: #2c3d5e; }
+.scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -4px; border: 0; border-radius: 50%; background: #2c3d5e; }
+.scrub::-moz-range-thumb { width: 10px; height: 10px; border: 0; border-radius: 50%; background: #2c3d5e; }
+
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="veil"></div>
+<div class="wash"></div>
+<button class="play" aria-label="Play or pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+<button class="ctl words" aria-label="Show her spoken words" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3v10.6A3.5 3.5 0 1 0 12 17V7h6V3z"/></svg></button>
+<button class="ctl mute" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-sound" d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/><path class="i-muted" d="M4 9v6h4l5 4V5L8 9zm11.6.4 1.4-1.4 2.5 2.5L22 8l1.4 1.4-2.5 2.6 2.5 2.5L22 16l-2.5-2.5L17 16l-1.4-1.4 2.5-2.6z"/></svg></button>
+<input class="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
+<div class="said" aria-hidden="true"></div>
+<main>
+<h1>Always New</h1>
+<p class="poem" aria-label="The tide breathes in, the tide breathes out, and every wave forgets the last one, so the shore is always new.">
+<span class="lay a" aria-hidden="true"><span>The tide breathes in,</span><span>the tide breathes out,</span><span class="gap">and every wave</span><span>forgets the last one,</span><span class="gap">so the shore</span><span>is always new.</span></span>
+<span class="lay b" aria-hidden="true"><span>The tide breathes in,</span><span class="out">the tide breathes out,</span><span>and every wave</span><span class="out">forgets the last one,</span><span class="gap">so the shore is always new.</span></span>
+</p>
+</main>
+<script>
+(() => {
+  const IW = 8160, IH = 6128;
+  const layers = [...document.querySelectorAll(".sky, .veil")];
+  let tw = 0, th = 0, ox = 0, oy = 0, pool = [];
+  const snap = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio;
+  const place = () => {
+    const box = layers[0];
+    const W = box.offsetWidth, H = box.offsetHeight;
+    const cols = Math.ceil(W / tw) + 3, rows = Math.ceil(H / th) + 3;
+    const c0 = Math.floor(-ox / tw) - 1, r0 = Math.floor(-oy / th) - 1;
+    layers.forEach((layer, n) => {
+      const tiles = pool[n];
+      while (tiles.length < cols * rows) {
+        const t = document.createElement("div");
+        t.className = "tile";
+        layer.append(t);
+        tiles.push(t);
+      }
+      tiles.forEach((t, k) => {
+        if (k >= cols * rows) { t.style.display = "none"; return; }
+        const c = c0 + (k % cols), r = r0 + Math.floor(k / cols);
+        const fx = c & 1 ? -1 : 1, fy = r & 1 ? -1 : 1;
+        t.style.display = "";
+        t.style.width = tw + 1 + "px";
+        t.style.height = th + 1 + "px";
+        t.style.transform = `translate(${snap(ox) + c * tw}px, ${snap(oy) + r * th}px) scale(${fx}, ${fy})`;
+      });
+    });
+  };
+  let px = 0, py = 0;
+  const fit = () => {
+    const box = layers[0], W = box.offsetWidth, H = box.offsetHeight;
+    const k = Math.max(W / IW, H / IH);
+    tw = Math.ceil(IW * k); th = Math.ceil(IH * k);
+    ox = (W - tw) / 2 + px * tw; oy = Math.round((H - th) * 0.3 + py * th);
+    place();
+  };
+  const pan = (dx, dy) => { px += dx / tw; py += dy / th; fit(); };
+  let ready = false, scaled = "", sizing = 0;
+  const rescale = async () => {
+    const job = ++sizing;
+    const w = Math.round(tw * devicePixelRatio), h = Math.round(th * devicePixelRatio);
+    try {
+      const blob = await (await fetch("assets/original-8bbc464618.jpg")).blob();
+      const bmp = await createImageBitmap(blob, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
+      const canvas = new OffscreenCanvas(w, h);
+      canvas.getContext("2d").drawImage(bmp, 0, 0);
+      bmp.close();
+      const small = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.95 });
+      if (job !== sizing) return;
+      const url = URL.createObjectURL(small);
+      await new Promise((done) => { const img = new Image(); img.onload = img.onerror = done; img.src = url; });
+      if (scaled) URL.revokeObjectURL(scaled);
+      scaled = url;
+      layers[0].style.setProperty("--photo", 'url("' + url + '")');
+    } catch {}
+    ready = true;
+  };
+  pool = layers.map(() => []);
+  let last = null;
+  const full = () => {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement || matchMedia("(display-mode: fullscreen)").matches) return;
+    try {
+      const go = el.requestFullscreen || el.webkitRequestFullscreen;
+      const r = go && go.call(el, { navigationUI: "hide" });
+      if (r && r.catch) r.catch(() => {});
+    } catch {}
+  };
+  let start = null;
+  addEventListener("pointerdown", (e) => { last = start = [e.clientX, e.clientY]; document.body.classList.add("drag"); });
+  addEventListener("pointermove", (e) => {
+    if (!last || !window.__seqStart || performance.now() - window.__seqStart < 10000 || !ready) { if (last) last = [e.clientX, e.clientY]; return; }
+    pan(e.clientX - last[0], e.clientY - last[1]);
+    last = [e.clientX, e.clientY];
+  });
+  const up = () => { last = null; document.body.classList.remove("drag"); };
+  addEventListener("pointerup", (e) => {
+    if (window.__titled && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 10) full();
+    start = null;
+    up();
+  });
+  addEventListener("pointercancel", up);
+  addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && "+-=0".includes(e.key)) e.preventDefault(); });
+  addEventListener("gesturestart", (e) => e.preventDefault());
+  let resized = 0;
+  addEventListener("resize", () => {
+    fit();
+    clearTimeout(resized);
+    resized = setTimeout(rescale, 400);
+  });
+  fit();
+  rescale();
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let prev = performance.now();
+  const drift = (now) => {
+    const dt = Math.min(0.1, (now - prev) / 1000);
+    prev = now;
+    if (!calm.matches && tw) { px -= dt * innerWidth / (45 * tw); fit(); }
+    requestAnimationFrame(drift);
+  };
+  requestAnimationFrame(drift);
+  window.__pan = pan;
+})();
+(() => {
+  // Lucy's second reading starts 82.5 s into her recording (41.96 s here): the glide to the second layout ends there and holds through "Thank you".
+  const HOLD_A = 12, GLIDE = 3.6, HOLD_B = 17.4, FIRST = 38.36, STAGGER = 0.03;
+  // Her first "The tide" is 44.54 s into the reading; the first line shows 4.0 s into the animation.
+  const INTRO = 40.54;
+  const poem = document.querySelector(".poem");
+  const layouts = [...poem.querySelectorAll(".lay")].map((lay) => {
+    const words = [];
+    for (const line of lay.children) {
+      line.innerHTML = line.textContent.split(" ").map((w) => `<b>${w}</b>`).join(" ");
+      words.push(...line.querySelectorAll("b"));
+    }
+    return { lay, words };
+  });
+  const lineOf = [];
+  layouts[0].lay.querySelectorAll(":scope > span").forEach((line, n) => line.querySelectorAll("b").forEach(() => lineOf.push(n)));
+  const shown = layouts[0].words.map((b, k) => {
+    const w = document.createElement("span");
+    w.className = "w";
+    w.setAttribute("aria-hidden", "true");
+    w.innerHTML = `<i>${b.textContent}</i>`;
+    poem.append(w);
+    return w;
+  });
+  let pos = [];
+  const measure = () => {
+    const box = poem.getBoundingClientRect();
+    const hs = layouts.map((l) => l.lay.offsetHeight);
+    const h = Math.max(...hs);
+    poem.style.height = h + "px";
+    pos = layouts.map((l, n) => l.words.map((b) => {
+      const r = b.getBoundingClientRect();
+      return [r.left - box.left, r.top - box.top + (h - hs[n]) / 2];
+    }));
+  };
+  const ease = (t) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, t)))) / 2;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const t0 = performance.now() + INTRO * 1000;
+  const span = GLIDE + STAGGER * (shown.length - 1);
+  const period = HOLD_A + HOLD_B + 2 * span;
+  // The last line's words slide sideways first and rise after, so "is always new." passes clear of "so the shore".
+  const early = (u, side) => ease(side ? u / 0.6 : (u - 0.4) / 0.6);
+  // Story time is seconds of her recording, which loops whole.
+  // The words glide to the second layout ending as each second reading starts, and back ending as each first reading starts.
+  // Recording-time onsets of each line in her two readings, and when each reading ends.
+  const FADE_IN = 1.5, FADE_OUT = 2, AFTER = 1, THANKS_END = 99.4, AFTER_HOLD = 2, FLY = 6, BACK = 2.6;
+  const READINGS = [
+    { to: 0, onsets: [45.11, 50.32, 55.51, 56.66, 60.55, 61.38], end: 63.3 },
+    { to: 1, onsets: [83.51, 86.44, 88.8, 89.8, 92.66, 93.36], end: 95.0 },
+  ];
+  // This page loops the full take, so story time is always within one take.
+  const reading = (T) => {
+    let found = null;
+    for (const r of READINGS) if (T >= r.onsets[0] - 0.01) found = { r, base: 0 };
+    return found;
+  };
+  const state = (T, k) => {
+    const d = STAGGER * k, bend = lineOf[k] === 5;
+    const go = (u, x) => bend ? early(u, x) : ease(u);
+    const cur = reading(T);
+    if (!cur) return [0, 0, 0];
+    const { r, base } = cur, onset = base + r.onsets[lineOf[k]], end = base + r.end + AFTER;
+    const shown = Math.min(1, Math.max(0, (T - onset) / FADE_IN));
+    if (still.matches) return [r.to, r.to, 1];
+    if (r.to === 1) {
+      // After the second reading the words hold, through her "Thank you" on the first pass, then fade during the pause.
+      const hold = base === 0 ? THANKS_END : end;
+      // Then each line drifts back to the first layout, top line first, the next starting halfway through the one above, fading out as it arrives.
+      const v = (T - hold - lineOf[k] * BACK / 2 - d) / BACK;
+      if (v <= 0) return [1, 1, shown];
+      return [1 - go(v, false), 1 - go(v, true), shown * (1 - Math.min(1, v))];
+    }
+    if (T < end) return [r.to, r.to, shown];
+    const u = (T - end - AFTER_HOLD - d) / FLY, gone = 1 - Math.min(1, Math.max(0, u));
+    const [x, y] = r.to ? [1 - go(u, false), 1 - go(u, true)] : [go(u, true), go(u, false)];
+    return [x, y, shown * gone];
+  };
+  // The title fades in over 4 s from 64.54 s of her recording, each loop.
+  const TITLE = 64.54, TITLE_FADE = 4;
+  const title = document.querySelector("h1");
+  const frame = (now) => {
+    const t = window.__story ? window.__story() : (now - t0) / 1000 + INTRO;
+    const lift = still.matches ? 0 : 0.25;
+    shown.forEach((w, k) => {
+      const [mx, my, o] = state(t, k), [ax, ay] = pos[0][k], [bx, by] = pos[1][k];
+      // The first reading's words rise into place as they fade in.
+      const rise = mx === 0 && my === 0 ? (1 - ease(o)) * lift : 0;
+      w.style.transform = `translate(${ax + (bx - ax) * mx}px, ${ay + (by - ay) * my}px)`;
+      w.firstChild.style.transform = rise ? `translateY(${-rise}em)` : "";
+      w.style.opacity = o;
+    });
+    const tv = still.matches ? (t >= TITLE ? 1 : 0) : ease((t - TITLE) / TITLE_FADE);
+    title.style.opacity = tv;
+    window.__titled = tv >= 1;
+    requestAnimationFrame(frame);
+  };
+  measure();
+  document.fonts.ready.then(measure);
+  addEventListener("resize", measure);
+  requestAnimationFrame(frame);
+})();
+(() => {
+  // Her words outside the poem (intro, between readings, thank you), one line at a time in the lower half.
+  const LINES = [[[0.04,0.38,"Hello,"],[0.66,1.24,"everybody."]],[[2.22,2.4,"My"],[2.46,2.86,"name"],[2.94,3.08,"is"],[3.14,3.64,"Lucy."]],[[5.74,6.06,"Please"],[6.12,6.46,"listen"],[6.52,6.58,"to"],[6.62,6.72,"the"],[6.8,7.06,"sound"],[7.12,7.22,"of"],[7.28,7.42,"my"],[7.48,7.96,"voice"]],[[8.66,8.82,"and"],[8.9,9.18,"join"],[9.24,9.4,"me"],[9.74,9.8,"in"],[9.84,9.9,"a"],[9.96,10.36,"listening"],[10.4,11.18,"meditation."]],[[13.48,13.6,"If"],[13.66,13.72,"you"],[13.76,13.9,"would"],[13.96,14.18,"like"],[14.24,14.36,"to"],[14.42,14.68,"follow"],[14.74,15.12,"along,"]],[[15.82,16.28,"please"],[16.34,16.62,"close"],[16.68,16.8,"your"],[16.88,17.28,"eyes"]],[[18.6,18.74,"and"],[18.82,19.04,"don't"],[19.1,19.24,"look"],[19.28,19.38,"at"],[19.44,19.62,"me,"]],[[20.42,20.56,"and"],[20.66,20.88,"just"],[20.96,21.44,"listen"]],[[22.14,22.28,"and"],[22.36,23.0,"imagine"]],[[25.28,25.36,"the"],[25.42,25.66,"most"],[25.86,26.52,"beautiful"],[26.66,26.8,"sea"],[26.86,26.98,"of"],[27.04,27.72,"clouds"]],[[28.32,28.46,"that"],[28.52,28.62,"you"],[28.66,28.78,"could"],[28.82,29.42,"imagine,"]],[[31.6,31.72,"and"],[31.78,31.96,"they"],[32.04,32.48,"breathe"],[32.56,32.78,"with"],[32.88,33.14,"you."]],[[39.02,39.7,"Imagine"],[39.78,40.04,"these"],[40.12,40.68,"words."]],[[98.3,98.6,"Thank"],[98.68,98.94,"you."]]];
+  const IN = 0.6, OUT = 1.8, LINGER = 3, RISE = 1.2;
+  const box = document.querySelector(".said");
+  const rows = LINES.map((line) => {
+    const div = document.createElement("div");
+    const words = line.map(([s, e, text]) => {
+      const b = document.createElement("b");
+      b.textContent = text;
+      div.append(b, " ");
+      return { s, b };
+    });
+    box.append(div);
+    return { div, words, start: line[0][0], end: line.at(-1)[1] };
+  });
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const draw = (T) => {
+    rows.forEach((row, n) => {
+      const next = rows[n + 1];
+      // A line leaves when the next one starts, or a while after its last word when the next is far off.
+      const leave = Math.min(next ? next.start : Infinity, row.end + LINGER);
+      const out = clamp((T - leave) / OUT), up = still.matches ? 0 : clamp((T - leave) / RISE);
+      const on = T >= row.start - 0.2 && out < 1;
+      row.div.style.visibility = on ? "visible" : "hidden";
+      if (!on) return;
+      row.div.style.opacity = 1 - out;
+      row.div.style.transform = `translateY(${-1.5 * up * (2 - up) * 0.9}em)`;
+      row.words.forEach(({ s, b }) => { b.style.opacity = 0.8 * clamp((T - s + 0.15) / IN); });
+    });
+  };
+  const tick = () => { draw(window.__story ? window.__story() : 0); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+})();
+(() => {
+  const SHOW = 4;
+  const full = new Audio("assets/reading-69a0519382.m4a");
+  full.preload = "auto";
+  // The whole take loops from the very beginning; story time is its position.
+  full.loop = true;
+  let started = false;
+  const button = document.querySelector(".play");
+  const words = document.querySelector(".ctl.words"), mute = document.querySelector(".ctl.mute");
+  const scrub = document.querySelector(".scrub"), said = document.querySelector(".said");
+  window.__audio = full;
+  window.__story = () => started ? full.currentTime : 0;
+  const draw = () => { button.classList.toggle("on", !full.paused); };
+  const reveal = () => { for (const el of [button, words, mute, scrub]) el.classList.add("shown"); };
+  // When Chrome blocks sound, only the clouds drift and nothing responds until play is pressed.
+  const begin = () => {
+    started = true;
+    window.__seqStart = performance.now();
+    document.body.classList.remove("waiting");
+    draw();
+  };
+  const play = () => full.play().then(() => { if (!started) begin(); else draw(); }, draw);
+  document.body.classList.add("waiting");
+  full.play().then(() => {
+    begin();
+    setTimeout(reveal, SHOW * 1000);
+  }, () => button.classList.add("shown"));
+  for (const el of [button, words, mute, scrub]) for (const type of ["pointerdown", "pointerup", "pointermove"]) el.addEventListener(type, (e) => e.stopPropagation());
+  button.addEventListener("click", () => { if (full.paused) play(); else { full.pause(); draw(); } });
+  full.addEventListener("play", () => { draw(); if (started) reveal(); });
+  full.addEventListener("pause", draw);
+  words.addEventListener("click", () => {
+    const off = words.classList.toggle("off");
+    said.classList.toggle("hide", off);
+    words.setAttribute("aria-pressed", String(!off));
+  });
+  mute.addEventListener("click", () => {
+    full.muted = !full.muted;
+    mute.classList.toggle("off", full.muted);
+    mute.setAttribute("aria-label", full.muted ? "Unmute" : "Mute");
+  });
+  let dragging = false;
+  scrub.addEventListener("pointerdown", () => { dragging = true; });
+  addEventListener("pointerup", () => { dragging = false; });
+  scrub.addEventListener("input", () => {
+    if (!full.duration) return;
+    full.currentTime = scrub.value / 1000 * full.duration;
+    if (!started) begin();
+  });
+  scrub.addEventListener("change", () => { dragging = false; });
+  const show = () => {
+    if (full.duration && !dragging) scrub.value = Math.round(full.currentTime / full.duration * 1000);
+    scrub.style.setProperty("--at", scrub.value / 10 + "%");
+    requestAnimationFrame(show);
+  };
+  requestAnimationFrame(show);
+})();
+</script>
+</body>
+</html>

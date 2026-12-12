@@ -213,24 +213,53 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
   const early = (u, side) => ease(side ? u / 0.6 : (u - 0.4) / 0.6);
   // Story time is seconds of her recording: the full take once (FULL s), then the repeat file (REPEAT s) forever.
   // The words glide to the second layout ending as each second reading starts, and back ending as each first reading starts.
-  const FULL = 100.39, REPEAT = 60.9, B_FIRST = 83.51, A_IN_REPEAT = 10.51, B_IN_REPEAT = 48.91;
-  const mix = (T, k) => {
-    if (still.matches) return [0, 0];
+  // Recording-time onsets of each line in her two readings, and when each reading ends.
+  // In the repeat file, recording time r plays at r - 34.6.
+  const FULL = 100.39, REPEAT = 60.9, SHIFT = 34.6, FADE_IN = 1.5, FADE_OUT = 2, AFTER = 1, THANKS_END = 99.4;
+  const READINGS = [
+    { to: 0, onsets: [45.11, 50.32, 55.51, 56.66, 60.55, 61.38], end: 63.3 },
+    { to: 1, onsets: [83.51, 86.44, 87.36, 89.8, 92.66, 93.36], end: 95.0 },
+  ];
+  const reading = (T) => {
+    const bases = [0];
+    if (T >= FULL) {
+      const n = Math.floor((T - FULL) / REPEAT), base = FULL + n * REPEAT - SHIFT;
+      if (n > 0) bases.push(base - REPEAT);
+      bases.push(base);
+    }
+    let found = null;
+    for (const base of bases) for (const r of READINGS) if (T >= base + r.onsets[0] - 0.01) found = { r, base };
+    return found;
+  };
+  const state = (T, k) => {
     const d = STAGGER * k, bend = lineOf[k] === 5;
     const go = (u, x) => bend ? early(u, x) : ease(u);
-    const toB = (end) => { const u = (T - (end - span) - d) / GLIDE; return [go(u, true), go(u, false)]; };
-    const toA = (end) => { const u = (T - (end - span) - d) / GLIDE; return [1 - go(u, false), 1 - go(u, true)]; };
-    if (T < FULL) return T < B_FIRST - span ? [0, 0] : toB(B_FIRST);
-    const start = FULL + Math.floor((T - FULL) / REPEAT) * REPEAT;
-    if (T < start + A_IN_REPEAT - span) return [1, 1];
-    if (T < start + B_IN_REPEAT - span) return toA(start + A_IN_REPEAT);
-    return toB(start + B_IN_REPEAT);
+    const cur = reading(T);
+    if (!cur) return [0, 0, 1];
+    const { r, base } = cur, onset = base + r.onsets[lineOf[k]], end = base + r.end + AFTER;
+    const shown = Math.min(1, Math.max(0, (T - onset) / FADE_IN));
+    if (still.matches) return [r.to, r.to, 1];
+    if (r.to === 1) {
+      // After the second reading the words hold, through her "Thank you" on the first pass, then fade during the pause.
+      const hold = base === 0 ? THANKS_END : end;
+      return [1, 1, shown * (1 - Math.min(1, Math.max(0, (T - hold) / FADE_OUT)))];
+    }
+    if (T < end) return [r.to, r.to, shown];
+    const u = (T - end - d) / GLIDE, gone = 1 - Math.min(1, Math.max(0, (T - end - span) / FADE_OUT));
+    const [x, y] = r.to ? [1 - go(u, false), 1 - go(u, true)] : [go(u, true), go(u, false)];
+    return [x, y, shown * gone];
   };
+  let first = true;
   const frame = (now) => {
     const t = window.__story ? window.__story() : (now - t0) / 1000 + INTRO;
+    if (first && reading(t) && t > READINGS[0].end) {
+      first = false;
+      shown.forEach((w) => { w.firstChild.style.animation = "none"; w.firstChild.style.opacity = 1; });
+    }
     shown.forEach((w, k) => {
-      const [mx, my] = mix(t, k), [ax, ay] = pos[0][k], [bx, by] = pos[1][k];
+      const [mx, my, o] = state(t, k), [ax, ay] = pos[0][k], [bx, by] = pos[1][k];
       w.style.transform = `translate(${ax + (bx - ax) * mx}px, ${ay + (by - ay) * my}px)`;
+      if (!first) w.style.opacity = o;
     });
     requestAnimationFrame(frame);
   };

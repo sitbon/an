@@ -342,7 +342,7 @@ h1 { opacity: 0; }
   full.play().then(() => {
     begin();
     setTimeout(reveal, SHOW * 1000);
-  }, () => button.classList.add("shown"));
+  }, () => { for (const el of [button, words, mute]) el.classList.add("shown"); });
   for (const el of [button, words, mute, scrub]) for (const type of ["pointerdown", "pointerup", "pointermove"]) el.addEventListener(type, (e) => e.stopPropagation());
   button.addEventListener("click", () => { if (full.paused) play(); else { full.pause(); draw(); } });
   full.addEventListener("play", () => { draw(); if (started) reveal(); });

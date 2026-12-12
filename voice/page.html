@@ -165,7 +165,8 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
   window.__pan = pan;
 })();
 (() => {
-  const HOLD_A = 12, GLIDE = 3.6, HOLD_B = 10, FIRST = 36.5, STAGGER = 0.03;
+  // Lucy's second reading starts 82.5 s into her recording (41.96 s here): the glide to the second layout ends there and holds through "Thank you".
+  const HOLD_A = 12, GLIDE = 3.6, HOLD_B = 17.4, FIRST = 38.36, STAGGER = 0.03;
   // Her first "The tide" is 44.54 s into the reading; the first line shows 4.0 s into the animation.
   const INTRO = 40.54;
   const poem = document.querySelector(".poem");
@@ -178,7 +179,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 64.54s forwards; }
     return { lay, words };
   });
   // His layout 1 reading (reading-times.md), times x1.3, after 4 s of clouds: [start, fade] per phrase.
-  const REVEAL = [[4.0, 1.7], [6.7, 2.3], [10.6, 4.6], [16.1, 4.1]];
+  const REVEAL = [[4.0, 2.4], [9.18, 2.5], [14.0, 3.8], [19.46, 3.2]];
   const PHRASE = [0, 1, 2, 2, 3, 3];
   const lineOf = [];
   layouts[0].lay.querySelectorAll(":scope > span").forEach((line, n) => line.querySelectorAll("b").forEach(() => lineOf.push(n)));

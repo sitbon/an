@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#7f97bd">
 <title>Always New</title>
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 @font-face { font-family: "Newsreader"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/newsreader-latin-400-normal-e66067814f.woff2") format("woff2"); }
 @font-face { font-family: "Newsreader"; font-style: italic; font-weight: 400; font-display: swap; src: url("assets/newsreader-latin-400-italic-fa9b900403.woff2") format("woff2"); }
 html, body { margin: 0; height: 100%; background: #8ea3c6; overflow: hidden; }
 html, body { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 body.drag { cursor: grabbing; }
-.tile { position: absolute; left: 0; top: 0; background: url("assets/original-8bbc464618.jpg") 0 0 / 100% 100%; }
+.tile { position: absolute; left: 0; top: 0; background: url("assets/original-8bbc464618.jpg") 0 0 / 100% 100%; backface-visibility: hidden; }
+.veil .tile { background-image: url("assets/veil-8732fccef5.jpg"); }
 .sky { position: fixed; inset: -12% -6%; overflow: visible; transform: scale(1.04); }
-.veil { position: fixed; inset: -12% -6%; filter: blur(14px) brightness(1.08); opacity: .28; mix-blend-mode: screen; animation: glow 46s ease-in-out infinite; }
+.veil { position: fixed; inset: -12% -6%; opacity: .28; mix-blend-mode: screen; animation: glow 46s ease-in-out infinite; }
 .wash { position: fixed; inset: 0; background: radial-gradient(ellipse 85% 55% at 50% 44%, rgba(244,247,252,.62), rgba(244,247,252,.18) 70%, rgba(244,247,252,0)); }
 @keyframes glow { 0%, 100% { opacity: .08; } 50% { opacity: .28; } }
 @media (prefers-reduced-motion: reduce) { .sky, .veil { animation: none; } .veil { display: none; } }
@@ -54,6 +56,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
   const IW = 8160, IH = 6128;
   const layers = [...document.querySelectorAll(".sky, .veil")];
   let tw = 0, th = 0, ox = 0, oy = 0, pool = [];
+  const snap = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio;
   const place = () => {
     const box = layers[0];
     const W = box.offsetWidth, H = box.offsetHeight;
@@ -74,7 +77,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
         t.style.display = "";
         t.style.width = tw + 1 + "px";
         t.style.height = th + 1 + "px";
-        t.style.transform = `translate(${ox + c * tw}px, ${oy + r * th}px) scale(${fx}, ${fy})`;
+        t.style.transform = `translate(${snap(ox) + c * tw}px, ${snap(oy) + r * th}px) scale(${fx}, ${fy})`;
       });
     });
   };
@@ -91,7 +94,7 @@ h1 { opacity: 0; animation: title 4s ease-in-out 24s forwards; }
   let last = null;
   const full = () => {
     const d = document, el = d.documentElement;
-    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    if (d.fullscreenElement || d.webkitFullscreenElement || matchMedia("(display-mode: fullscreen)").matches) return;
     try {
       const go = el.requestFullscreen || el.webkitRequestFullscreen;
       const r = go && go.call(el, { navigationUI: "hide" });
